@@ -27,8 +27,25 @@ class MainActivity : Activity() {
             settings.allowFileAccess = true
             settings.allowContentAccess = false
             settings.setSupportZoom(false)
-            webChromeClient = WebChromeClient()
-            webViewClient = WebViewClient()
+            webChromeClient = object : WebChromeClient() {
+                override fun onConsoleMessage(message: ConsoleMessage): Boolean {
+                    android.util.Log.d("GLYPH-Web", "${message.message()} -- line ${message.lineNumber()}")
+                    return true
+                }
+            }
+            webViewClient = object : WebViewClient() {
+                override fun onPageFinished(view: WebView, url: String) {
+                    super.onPageFinished(view, url)
+                    // Load the app logic from Android assets after the document is ready.
+                    // This avoids relying on WebView resolving a relative file:// script URL.
+                    val js = assets.open("script.js").bufferedReader().use { it.readText() }
+                    view.evaluateJavascript(js, null)
+                }
+                override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                    super.onReceivedError(view, request, error)
+                    android.util.Log.e("GLYPH-Web", "Load error: ${error.description}")
+                }
+            }
             addJavascriptInterface(WebBridge(this@MainActivity), "GlyphNative")
             loadUrl("file:///android_asset/index.html")
         }
