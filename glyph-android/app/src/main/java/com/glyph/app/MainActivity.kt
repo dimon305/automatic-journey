@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.os.Bundle
 import android.view.WindowManager
+import android.os.Build
 import android.webkit.*
 import android.graphics.Color
 import android.content.ClipData
@@ -48,6 +49,16 @@ class MainActivity : Activity() {
             }
             addJavascriptInterface(WebBridge(this@MainActivity), "GlyphNative")
             loadUrl("file:///android_asset/index.html")
+        }
+        if (Build.VERSION.SDK_INT >= 35) {
+            webView.setOnApplyWindowInsetsListener { view, insets ->
+                val bars = insets.getInsets(
+                    android.view.WindowInsets.Type.statusBars() or
+                    android.view.WindowInsets.Type.navigationBars()
+                )
+                view.setPadding(0, bars.top, 0, bars.bottom)
+                insets
+            }
         }
         setContentView(webView)
     }
